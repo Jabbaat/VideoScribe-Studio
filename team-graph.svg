@@ -1,0 +1,269 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 1290" width="1360" height="1290" font-family="Segoe UI, Inter, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1360" height="1290" fill="#F8FAFC"/>
+
+  <!-- Header -->
+  <text x="40" y="46" font-size="24" font-weight="700" fill="#0F172A">Eddiecool App-Studio — Agent Team Graph</text>
+  <text x="40" y="72" font-size="14" fill="#475569">Parallel brainstorm &amp; leerlijn · 2 goedkeuringspunten · max. 2 herstelrondes · gelogde runs</text>
+
+  <!-- Legend -->
+  <g transform="translate(820, 20)">
+    <rect width="500" height="62" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <rect x="16" y="14" width="16" height="14" rx="4" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+    <text x="38" y="26" font-size="12" fill="#334155">Agent</text>
+
+    <rect x="108" y="14" width="16" height="14" rx="4" fill="#F1F5F9" stroke="#64748B" stroke-width="1.5"/>
+    <text x="130" y="26" font-size="12" fill="#334155">Tool / Opslag</text>
+
+    <rect x="242" y="14" width="16" height="14" rx="4" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+    <text x="264" y="26" font-size="12" fill="#334155">Eddie Akkoord</text>
+
+    <rect x="382" y="14" width="16" height="14" rx="4" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+    <text x="404" y="26" font-size="12" fill="#334155">Parallel Join</text>
+
+    <line x1="16" y1="46" x2="50" y2="46" stroke="#DC2626" stroke-width="2" stroke-dasharray="5,4"/>
+    <text x="58" y="50" font-size="12" fill="#B91C1C">Kwaliteitslus (max. 2 rondes)</text>
+
+    <line x1="264" y1="46" x2="298" y2="46" stroke="#16A34A" stroke-width="2.5"/>
+    <text x="306" y="50" font-size="12" fill="#15803D">PASS / eindroute</text>
+  </g>
+
+  <!-- Subtle Parallel Zone -->
+  <rect x="300" y="305" width="660" height="114" rx="14" fill="#F5F3FF" fill-opacity="0.35" stroke="#C4B5FD" stroke-width="1.5" stroke-dasharray="6,5"/>
+  <text x="316" y="325" font-size="11" font-weight="700" fill="#6D28D9" letter-spacing="0.8">PARALLEL FAN-OUT</text>
+
+  <!-- ==================== EDGES ==================== -->
+
+  <!-- 1. Eddie -> Lead -->
+  <line x1="630" y1="158" x2="630" y2="210" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="556" y="172" width="148" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="630" y="186" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">idee of leervraag</text>
+
+  <!-- 2. Lead -> Memory -->
+  <line x1="720" y1="226" x2="940" y2="226" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="830" y="218" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">lees geheugen</text>
+
+  <!-- 3. Memory -> Lead -->
+  <line x1="940" y1="248" x2="720" y2="248" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="830" y="266" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">stack en leerlijn</text>
+
+  <!-- 4. Lead -> Ideator -->
+  <path d="M 590 262 L 590 286 L 420 286 L 420 340" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="454" y="275" width="76" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="492" y="289" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">ruw idee</text>
+
+  <!-- 5. Lead -> CoachStart -->
+  <path d="M 670 262 L 670 286 L 840 286 L 840 340" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="716" y="275" width="84" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="758" y="289" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">leerprofiel</text>
+
+  <!-- 6. Ideator -> Browser -->
+  <line x1="330" y1="354" x2="206" y2="354" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="198" y="330" width="144" height="18" rx="4" fill="#F8FAFC"/>
+  <text x="270" y="343" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">zoek AI trends en APIs</text>
+
+  <!-- 7. Browser -> Ideator -->
+  <line x1="206" y1="376" x2="330" y2="376" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="268" y="394" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">actuele bronnen</text>
+
+  <!-- 8. Ideator -> JoinPlan -->
+  <path d="M 420 390 L 420 434 L 588 434 L 588 462" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="434" y="423" width="114" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="491" y="437" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">3 conceptopties</text>
+
+  <!-- 9. CoachStart -> JoinPlan -->
+  <path d="M 840 390 L 840 434 L 672 434 L 672 462" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="702" y="423" width="124" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="764" y="437" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">2 tot 3 leerdoelen</text>
+
+  <!-- 10. JoinPlan -> EddieScope -->
+  <line x1="630" y1="510" x2="630" y2="562" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="580" y="524" width="100" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="630" y="538" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">keuzemenu</text>
+
+  <!-- 11. EddieScope -> IdeatorPlan -->
+  <line x1="630" y1="612" x2="630" y2="664" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="560" y="626" width="140" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="630" y="640" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">gekozen v1 scope</text>
+
+  <!-- 12. IdeatorPlan -> Builder -->
+  <line x1="630" y1="714" x2="630" y2="766" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="586" y="728" width="88" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="630" y="742" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">design.md</text>
+
+  <!-- 13. Builder -> Workspace -->
+  <line x1="530" y1="780" x2="296" y2="780" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="413" y="772" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">schrijf en run code</text>
+
+  <!-- 14. Workspace -> Builder -->
+  <line x1="296" y1="802" x2="530" y2="802" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="413" y="820" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">werkende app</text>
+
+  <!-- 15. Builder -> Coach -->
+  <path d="M 685 816 L 685 845 L 850 845 L 850 874" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="704" y="834" width="154" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="781" y="848" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">code en startinstructie</text>
+
+  <!-- 16. Builder -> Checker -->
+  <line x1="600" y1="816" x2="600" y2="984" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="536" y="892" width="112" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="592" y="906" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">app bestanden</text>
+
+  <!-- 17. Coach -> Checker -->
+  <path d="M 850 924 L 850 956 L 680 956 L 680 984" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="738" y="945" width="76" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="776" y="959" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">uitleg.md</text>
+
+  <!-- 18. Checker -> TestTools -->
+  <line x1="530" y1="998" x2="296" y2="998" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="413" y="990" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">test app en UI</text>
+
+  <!-- 19. TestTools -> Checker -->
+  <line x1="296" y1="1020" x2="530" y2="1020" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="413" y="1038" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">testbewijs</text>
+
+  <!-- 20. Checker -> Coach (FAIL uitleg) -->
+  <path d="M 730 1000 L 1046 1000 L 1046 899 L 946 899" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow-red)"/>
+  <rect x="952" y="942" width="184" height="22" rx="4" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="1044" y="957" text-anchor="middle" font-size="11.5" font-weight="700" fill="#B91C1C">FAIL ronde 1 of 2 fix uitleg</text>
+
+  <!-- 21. Checker -> Builder (FAIL code) -->
+  <path d="M 730 1020 L 1220 1020 L 1220 791 L 736 791" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow-red)"/>
+  <rect x="1126" y="886" width="188" height="22" rx="4" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="1220" y="901" text-anchor="middle" font-size="11.5" font-weight="700" fill="#B91C1C">FAIL ronde 1 of 2 fix code</text>
+
+  <!-- 22. Checker -> LeadFinal (PASS) -->
+  <line x1="630" y1="1034" x2="630" y2="1100" stroke="#16A34A" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <rect x="518" y="1055" width="224" height="22" rx="4" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1"/>
+  <text x="630" y="1070" text-anchor="middle" font-size="12" font-weight="700" fill="#15803D">PASS of na ronde 2 scorekaart</text>
+
+  <!-- 23. LeadFinal -> RunLog -->
+  <line x1="730" y1="1125" x2="940" y2="1125" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="835" y="1116" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">log run en score</text>
+
+  <!-- 24. LeadFinal -> EddieApprove -->
+  <line x1="630" y1="1150" x2="630" y2="1206" stroke="#16A34A" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <rect x="572" y="1166" width="116" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="630" y="1180" text-anchor="middle" font-size="12" font-weight="700" fill="#15803D">opleverpakket</text>
+
+  <!-- ==================== NODES ==================== -->
+
+  <!-- Eddie -->
+  <g filter="url(#shadow)">
+    <rect x="540" y="110" width="180" height="48" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+    <text x="630" y="139" text-anchor="middle" font-size="15" font-weight="700" fill="#92400E">Eddie</text>
+  </g>
+
+  <!-- Lead -->
+  <g filter="url(#shadow)">
+    <rect x="540" y="212" width="180" height="50" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="630" y="242" text-anchor="middle" font-size="15" font-weight="700" fill="#1E3A8A">Lead</text>
+  </g>
+
+  <!-- Memory -->
+  <g filter="url(#shadow)">
+    <rect x="944" y="212" width="180" height="50" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+    <text x="1034" y="234" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">Memory</text>
+    <text x="1034" y="252" text-anchor="middle" font-size="11" fill="#64748B">team-memory.md</text>
+  </g>
+
+  <!-- Browser -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="342" width="162" height="48" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+    <text x="121" y="371" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">Browser</text>
+  </g>
+
+  <!-- Ideator -->
+  <g filter="url(#shadow)">
+    <rect x="330" y="342" width="180" height="48" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="420" y="371" text-anchor="middle" font-size="15" font-weight="700" fill="#1E3A8A">Ideator</text>
+  </g>
+
+  <!-- CoachStart -->
+  <g filter="url(#shadow)">
+    <rect x="750" y="342" width="180" height="48" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="840" y="371" text-anchor="middle" font-size="15" font-weight="700" fill="#1E3A8A">CoachStart</text>
+  </g>
+
+  <!-- JoinPlan -->
+  <g filter="url(#shadow)">
+    <rect x="540" y="464" width="180" height="46" rx="23" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+    <text x="630" y="492" text-anchor="middle" font-size="15" font-weight="700" fill="#5B21B6">JoinPlan</text>
+  </g>
+
+  <!-- EddieScope -->
+  <g filter="url(#shadow)">
+    <rect x="530" y="564" width="200" height="48" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="2.5"/>
+    <text x="630" y="593" text-anchor="middle" font-size="15" font-weight="700" fill="#92400E">EddieScope</text>
+  </g>
+
+  <!-- IdeatorPlan -->
+  <g filter="url(#shadow)">
+    <rect x="530" y="666" width="200" height="48" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="630" y="695" text-anchor="middle" font-size="15" font-weight="700" fill="#1E3A8A">IdeatorPlan</text>
+  </g>
+
+  <!-- Workspace -->
+  <g filter="url(#shadow)">
+    <rect x="112" y="768" width="180" height="48" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+    <text x="202" y="797" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">Workspace</text>
+  </g>
+
+  <!-- Builder -->
+  <g filter="url(#shadow)">
+    <rect x="530" y="768" width="200" height="48" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="630" y="797" text-anchor="middle" font-size="15" font-weight="700" fill="#1E3A8A">Builder</text>
+  </g>
+
+  <!-- Coach -->
+  <g filter="url(#shadow)">
+    <rect x="760" y="876" width="180" height="48" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="850" y="905" text-anchor="middle" font-size="15" font-weight="700" fill="#1E3A8A">Coach</text>
+  </g>
+
+  <!-- TestTools -->
+  <g filter="url(#shadow)">
+    <rect x="112" y="986" width="180" height="48" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+    <text x="202" y="1015" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">TestTools</text>
+  </g>
+
+  <!-- Checker -->
+  <g filter="url(#shadow)">
+    <rect x="530" y="986" width="200" height="48" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="630" y="1015" text-anchor="middle" font-size="15" font-weight="700" fill="#1E3A8A">Checker</text>
+  </g>
+
+  <!-- LeadFinal -->
+  <g filter="url(#shadow)">
+    <rect x="530" y="1102" width="200" height="48" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="630" y="1131" text-anchor="middle" font-size="15" font-weight="700" fill="#1E3A8A">LeadFinal</text>
+  </g>
+
+  <!-- RunLog -->
+  <g filter="url(#shadow)">
+    <rect x="944" y="1102" width="180" height="48" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+    <text x="1034" y="1124" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">RunLog</text>
+    <text x="1034" y="1141" text-anchor="middle" font-size="11" fill="#64748B">runs.jsonl</text>
+  </g>
+
+  <!-- EddieApprove -->
+  <g filter="url(#shadow)">
+    <rect x="520" y="1208" width="220" height="48" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="2.5"/>
+    <text x="630" y="1237" text-anchor="middle" font-size="15" font-weight="700" fill="#92400E">EddieApprove</text>
+  </g>
+</svg>

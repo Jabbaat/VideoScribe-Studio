@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content =
+        localStorage.getItem("videoscribe-theme") ?? "light dark";
+    } catch {}
+  </script>
+  <title>VideoScribe Studio v3 | Paper &amp; E-Ink AI Transcriptie</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Direct naar hoofdinhoud</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">VS</div>
+        <div>
+          <h1 id="main-content" tabindex="-1">VideoScribe Studio <span class="stamp">v3</span></h1>
+          <p class="tagline">Paper &amp; E-Ink AI transcriptie — gratis lokaal in je browser of via Gemini.</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div id="api-badge" class="status-pill" role="status" aria-live="polite">Status laden…</div>
+        <div class="theme-switch" role="group" aria-label="Weergavethema">
+          <button type="button" class="theme-btn" data-theme="light" aria-pressed="false">Paper</button>
+          <button type="button" class="theme-btn" data-theme="dark" aria-pressed="false">Dark Ink</button>
+          <button type="button" class="theme-btn" data-theme="light dark" aria-pressed="false">Auto</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container bento-shell">
+    <!-- Bento Rij 1: 4 compacte studio-tegels -->
+    <section class="bento-kpis" aria-label="Projectoverzicht">
+      <article class="bento-tile kpi-tile">
+        <span class="tile-kicker">01 · Video</span>
+        <strong id="kpi-file" class="kpi-value">Geen bestand</strong>
+        <span id="kpi-file-sub" class="tile-sub">MP4, WebM, MOV (max. 200 MB)</span>
+      </article>
+      <article class="bento-tile kpi-tile">
+        <span class="tile-kicker">02 · AI-Motor</span>
+        <strong id="kpi-engine" class="kpi-value">Whisper Lokaal</strong>
+        <span id="kpi-engine-sub" class="tile-sub">Werkt direct zonder API-key</span>
+      </article>
+      <article class="bento-tile kpi-tile">
+        <span class="tile-kicker">03 · Transcript</span>
+        <strong id="kpi-segments" class="kpi-value">0 regels</strong>
+        <span id="kpi-words" class="tile-sub">0 woorden</span>
+      </article>
+      <article class="bento-tile kpi-tile">
+        <span class="tile-kicker">04 · Bewerkingen</span>
+        <strong id="kpi-edits" class="kpi-value">Origineel</strong>
+        <span id="kpi-sync" class="tile-sub">Live gekoppeld aan ondertitels</span>
+      </article>
+    </section>
+
+    <!-- Bento Rij 2: 12-koloms studio-grid -->
+    <div class="bento-main">
+      <!-- Linkerkolom (5/12): Video Stage + Upload/AI Bento -->
+      <div class="bento-col-left">
+        <section class="bento-tile stage-tile" aria-labelledby="stage-heading">
+          <div class="tile-head">
+            <h2 id="stage-heading">Voorbeeldspeler &amp; live ondertitels</h2>
+            <span id="stage-duration" class="mono-chip">00:00</span>
+          </div>
+          <div class="stage-frame">
+            <video id="video-player" controls preload="metadata" aria-label="Geladen videospeler"></video>
+            <div id="player-empty" class="stage-placeholder">
+              <p class="placeholder-title">Sleep hier een filmpje in of kies hieronder</p>
+              <p class="tile-sub">Live ondertitels verschijnen direct over je video zodra AI klaar is.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="bento-tile controls-tile" aria-labelledby="upload-heading">
+          <div class="tile-head">
+            <h2 id="upload-heading">Inladen &amp; AI-instellingen</h2>
+            <button id="reset-btn" type="button" class="btn-ghost">Wis</button>
+          </div>
+
+          <form id="transcribe-form" action="/api/transcribe" method="POST" novalidate>
+            <div class="field">
+              <label for="video-input">Videobestand</label>
+              <div id="dropzone" class="dropzone">
+                <input
+                  id="video-input"
+                  name="video"
+                  type="file"
+                  accept=".mp4,.webm,.mov,.m4v,.mkv,video/*"
+                  required
+                >
+                <p id="file-summary" class="file-summary">Kies een video (.mp4, .webm, .mov, .m4v, .mkv)</p>
+              </div>
+            </div>
+
+            <fieldset class="choice-group">
+              <legend>AI-motor</legend>
+              <div class="seg-grid">
+                <label class="seg-option" for="mode-whisper">
+                  <input id="mode-whisper" type="radio" name="mode" value="whisper-local" checked>
+                  <span>
+                    <strong>Lokaal AI (Whisper)</strong>
+                    <small>Gratis · geen key nodig</small>
+                  </span>
+                </label>
+                <label class="seg-option" for="mode-gemini">
+                  <input id="mode-gemini" type="radio" name="mode" value="gemini">
+                  <span>
+                    <strong>Gemini 4 Neon</strong>
+                    <small>Via GEMINI_API_KEY / .env</small>
+                  </span>
+                </label>
+                <label class="seg-option" for="mode-demo">
+                  <input id="mode-demo" type="radio" name="mode" value="demo">
+                  <span>
+                    <strong>Snelle demo</strong>
+                    <small>Test zonder AI-wachttijd</small>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="choice-group">
+              <legend>Gesproken taal</legend>
+              <div class="pill-row">
+                <label class="pill-radio" for="lang-nl">
+                  <input id="lang-nl" type="radio" name="language" value="nl" checked>
+                  <span>Nederlands</span>
+                </label>
+                <label class="pill-radio" for="lang-en">
+                  <input id="lang-en" type="radio" name="language" value="en">
+                  <span>Engels</span>
+                </label>
+                <label class="pill-radio" for="lang-auto">
+                  <input id="lang-auto" type="radio" name="language" value="auto">
+                  <span>Automatisch</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div id="progress-wrap" class="progress-wrap" hidden>
+              <div class="progress-head">
+                <span id="progress-label">Voorbereiden…</span>
+                <span id="progress-pct" class="mono-chip">0%</span>
+              </div>
+              <progress id="progress-bar" max="100" value="0"></progress>
+            </div>
+
+            <div id="error-box" class="notice notice-error" role="alert" hidden></div>
+            <div id="status-box" class="notice notice-info" role="status" aria-live="polite" hidden></div>
+
+            <button id="submit-btn" type="submit" class="btn-ink btn-full">Start AI-transcriptie</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Rechterkolom (7/12): Live Transcript Editor & Export Bento -->
+      <section class="bento-tile editor-tile" aria-labelledby="transcript-heading">
+        <div class="tile-head editor-head">
+          <div>
+            <h2 id="transcript-heading">Live transcript-editor</h2>
+            <p id="transcript-meta" class="tile-sub">Klik op een tijdstempel om te springen, of pas tekst direct inline aan.</p>
+          </div>
+          <div class="export-bar">
+            <button id="download-srt" type="button" class="btn-paper" disabled>.srt</button>
+            <button id="download-vtt" type="button" class="btn-paper" disabled>.vtt</button>
+            <button id="download-txt" type="button" class="btn-paper" disabled>.txt</button>
+            <button id="copy-txt" type="button" class="btn-paper" disabled>Kopieer</button>
+            <button id="copy-chapters" type="button" class="btn-paper" disabled>YT-hoofdstukken</button>
+          </div>
+        </div>
+
+        <p id="transcript-note" class="mode-banner" hidden></p>
+
+        <div id="editor-toolbar" class="editor-toolbar" hidden>
+          <search class="search-row">
+            <label for="search-input" class="visually-hidden">Zoek in transcript</label>
+            <input id="search-input" type="search" placeholder="Zoek op woord in transcript…" autocomplete="off">
+            <span id="search-count" class="mono-chip" hidden>0 hits</span>
+          </search>
+
+          <details class="replace-drawer">
+            <summary>Vervang woord overal &amp; herstel</summary>
+            <div class="replace-inner">
+              <div class="replace-row">
+                <label for="find-input" class="visually-hidden">Fout woord</label>
+                <input id="find-input" type="text" placeholder="Fout woord (bijv. Eddy koel)" autocomplete="off">
+                <label for="replace-input" class="visually-hidden">Juist woord</label>
+                <input id="replace-input" type="text" placeholder="Juist woord (bijv. Eddiecool)" autocomplete="off">
+                <button id="replace-all-btn" type="button" class="btn-paper">Vervang</button>
+              </div>
+              <div class="editor-meta-row">
+                <span id="edit-counter" class="tile-sub" role="status" aria-live="polite">0 regels aangepast</span>
+                <button id="revert-edits-btn" type="button" class="btn-ghost" disabled>Herstel origineel</button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <ol id="transcript-list" class="transcript-list" aria-label="Bewerkbare tijdgestempelde transcriptregels"></ol>
+        <div id="transcript-empty" class="empty-canvas">
+          <p class="placeholder-title">Nog geen transcriptie</p>
+          <p class="tile-sub">Laad links een filmpje en klik op <strong>Start AI-transcriptie</strong>. Met <strong>Lokaal AI (Whisper)</strong> werkt dit direct zonder API-key.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>VideoScribe Studio v3 · Paper &amp; E-Ink Bento Edition</span>
+      <span>Lokale Whisper AI (WebGPU/WASM) + optioneel Gemini <code>gemini-4-neon</code> via <code>GEMINI_API_KEY</code></span>
+    </div>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

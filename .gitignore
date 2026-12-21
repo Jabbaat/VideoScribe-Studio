@@ -1,0 +1,24 @@
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Secrets & local environment files (NEVER commit!)
+.env
+.env.*
+!.env.example
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+
+# Local video test files (keep repo lightweight)
+*.mp4
+*.webm
+*.mov
+*.m4v
+*.mkv
