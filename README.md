@@ -1,8 +1,6 @@
-# VideoScribe Studio & Eddiecool App-Studio Agent Team
+# VideoScribe Studio v3
 
-**Wat dit project oplost:**
-1. **VideoScribe Studio v3 (`apps/videoscribe/`):** Laad een videobestand (`.mp4`, `.webm`, `.mov`, `.m4v`, `.mkv`) in en laat AI direct tijdgestempelde ondertitels en een bewerkbaar transcript maken — **100% gratis en lokaal in je browser** via Whisper AI (`onnx-community/whisper-base_timestamped`, WebGPU/WASM, geen API-key nodig), óf via de server met **Gemini 4 Neon** (`gemini-4-neon`). Met een rustige **Paper & E-Ink Bento Grid UI**, **Paper / Dark Ink / Auto** schakelaar, zoekbalk, bulk *Vervang overal*, live `<track>`-ondertitels en 1-klik export naar `.srt`, `.vtt`, `.txt` en YouTube-hoofdstukken.
-2. **Eddiecool App-Studio Agent Team (`.agents/skills/` + `team_adk/` + `run_team.py`):** Een echt 5-agent ontwikkel- en leerteam (**Lead, Ideator, Builder, Coach, Checker**) gebouwd als Antigravity-skills én als standalone **Google ADK 2.x Graph Workflow** (`Workflow`, `START`, `JoinNode`, conditionele kwaliteitslus van max. 2 rondes, `RequestInput` goedkeuringspauzes en gelogde runs in `logs/runs.jsonl`).
+Laad een videobestand (`.mp4`, `.webm`, `.mov`, `.m4v`, `.mkv`) in en laat AI direct tijdgestempelde ondertitels en een bewerkbaar transcript maken — **100% gratis en lokaal in je browser** via Whisper AI (`onnx-community/whisper-base_timestamped`, WebGPU/WASM, geen API-key nodig), óf via de server met **Gemini 4 Neon** (`gemini-4-neon`). Met een rustige **Paper & E-Ink Bento Grid UI**, **Paper / Dark Ink / Auto** schakelaar, zoekbalk, bulk *Vervang overal*, live `<track>`-ondertitels en 1-klik export naar `.srt`, `.vtt`, `.txt` en YouTube-hoofdstukken.
 
 ---
 
@@ -20,7 +18,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### Stap 3 — Start VideoScribe Studio v3 (of draai het ADK-team)
+### Stap 3 — Start VideoScribe Studio v3
 ```powershell
 .\.venv\Scripts\python.exe apps\videoscribe\server.py
 ```
@@ -33,16 +31,9 @@ Open daarna **`http://127.0.0.1:8000`** in je browser.
 
 ---
 
-## Het AI-agentteam met één commando draaien
+## Tests draaien
 
 ```powershell
-# Draai een nieuw app-idee door de volledige ADK 2.x-grafiek:
-.\.venv\Scripts\python.exe run_team.py "Jouw nieuwe app-idee"
-
-# Draai de wekelijkse verbeterlus op logs/runs.jsonl:
-.\.venv\Scripts\python.exe run_team.py --weekly-review
-
-# Draai alle geautomatiseerde tests (5/5):
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
@@ -51,17 +42,16 @@ Open daarna **`http://127.0.0.1:8000`** in je browser.
 ## Projectstructuur
 
 ```text
-├── .agents/skills/          # 5 Antigravity-skills (Lead, Ideator, Builder, Coach, Checker)
 ├── apps/videoscribe/        # VideoScribe Studio v3 (Paper & E-Ink Dark Mode Bento UI)
-│   ├── design.md            # Technisch ontwerp (Ideator)
-│   ├── uitleg.md            # Heldere Nederlandse uitleg & leerlijn (Coach)
+│   ├── design.md            # Technisch ontwerp
+│   ├── uitleg.md            # Heldere Nederlandse uitleg & leerlijn
 │   ├── server.py            # Lokale Python-server (stdlib + .env ondersteuning)
 │   ├── transcriber.py       # Gemini 4 Neon Files API + SRT/VTT/TXT formatters
 │   └── static/              # index.html, styles.css, app.js, whisper-worker.js
-├── team_adk/                # Google ADK 2.x Graph Workflow (Workflow + JoinNode + HITL)
 ├── tests/                   # Geautomatiseerde unittest-suite
-├── logs/runs.jsonl          # Run-logs en Checker-scores voor de wekelijkse verbeterlus
-├── team-memory.md           # Stack, stijlregels en persoonlijke leerlijn
-├── team-graph.svg           # Visueel overzicht van de agent-grafiek
-└── run_team.py              # 1-commando entrypoint voor het agentteam
+├── MANUAL.md                # Technische & gebruikershandleiding
+├── requirements.txt         # google-genai, python-dotenv
+└── .env.example             # Voorbeeld voor optionele GEMINI_API_KEY
 ```
+
+> Het 5-agent ontwikkelteam dat deze app heeft gebouwd woont nu in de losse studio-repository `eddiecool-app-studio`.
