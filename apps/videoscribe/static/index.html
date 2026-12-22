@@ -10,7 +10,7 @@
         localStorage.getItem("videoscribe-theme") ?? "light dark";
     } catch {}
   </script>
-  <title>VideoScribe Studio v3 | Paper &amp; E-Ink AI Transcriptie</title>
+  <title>VideoScribe Studio v4 | Skeuomorphic Broadcast AI Transcriptie</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -19,76 +19,99 @@
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">VS</div>
+        <div class="brand-mark" aria-hidden="true">
+          <span>VS</span>
+        </div>
         <div>
-          <h1 id="main-content" tabindex="-1">VideoScribe Studio <span class="stamp">v3</span></h1>
-          <p class="tagline">Paper &amp; E-Ink AI transcriptie — gratis lokaal in je browser of via Gemini.</p>
+          <h1 id="main-content" tabindex="-1">VideoScribe Studio <span class="stamp">MK-IV</span></h1>
+          <p class="tagline">Tactiele studio-deck voor AI-transcriptie, grote video's (&gt;100 MB tot 2 GB) en multi-formaat video-export.</p>
         </div>
       </div>
 
       <div class="topbar-controls">
-        <div id="api-badge" class="status-pill" role="status" aria-live="polite">Status laden…</div>
+        <div id="api-badge" class="status-pill" role="status" aria-live="polite">
+          <span class="led-dot" aria-hidden="true"></span>
+          <span id="api-badge-text">Status laden…</span>
+        </div>
         <div class="theme-switch" role="group" aria-label="Weergavethema">
-          <button type="button" class="theme-btn" data-theme="light" aria-pressed="false">Paper</button>
-          <button type="button" class="theme-btn" data-theme="dark" aria-pressed="false">Dark Ink</button>
+          <button type="button" class="theme-btn" data-theme="light" aria-pressed="false">Zilver</button>
+          <button type="button" class="theme-btn" data-theme="dark" aria-pressed="false">Studio Dark</button>
           <button type="button" class="theme-btn" data-theme="light dark" aria-pressed="false">Auto</button>
         </div>
       </div>
     </div>
   </header>
 
-  <main class="container bento-shell">
-    <!-- Bento Rij 1: 4 compacte studio-tegels -->
-    <section class="bento-kpis" aria-label="Projectoverzicht">
+  <main class="container bento-shell skeuo-rack">
+    <!-- Instrumentenpaneel Rij 1: 4 verzonken LCD-meters -->
+    <section class="bento-kpis" aria-label="Studio-instrumentenpaneel">
       <article class="bento-tile kpi-tile">
-        <span class="tile-kicker">01 · Video</span>
-        <strong id="kpi-file" class="kpi-value">Geen bestand</strong>
-        <span id="kpi-file-sub" class="tile-sub">MP4, WebM, MOV (max. 200 MB)</span>
+        <span class="tile-kicker">CH 01 · BRONVIDEO</span>
+        <div class="lcd-well">
+          <strong id="kpi-file" class="kpi-value">GEEN TAPE</strong>
+          <span id="kpi-file-sub" class="lcd-sub">MP4, WebM, MOV, MKV (tot 2 GB)</span>
+        </div>
       </article>
+
       <article class="bento-tile kpi-tile">
-        <span class="tile-kicker">02 · AI-Motor</span>
-        <strong id="kpi-engine" class="kpi-value">Whisper Lokaal</strong>
-        <span id="kpi-engine-sub" class="tile-sub">Werkt direct zonder API-key</span>
+        <span class="tile-kicker">CH 02 · AI-MOTOR</span>
+        <div class="lcd-well">
+          <strong id="kpi-engine" class="kpi-value">WHISPER LOKAAL</strong>
+          <span id="kpi-engine-sub" class="lcd-sub">Gratis · zonder API-key</span>
+        </div>
       </article>
+
       <article class="bento-tile kpi-tile">
-        <span class="tile-kicker">03 · Transcript</span>
-        <strong id="kpi-segments" class="kpi-value">0 regels</strong>
-        <span id="kpi-words" class="tile-sub">0 woorden</span>
+        <span class="tile-kicker">CH 03 · TRANSCRIPT</span>
+        <div class="lcd-well">
+          <strong id="kpi-segments" class="kpi-value">0 REGELS</strong>
+          <span id="kpi-words" class="lcd-sub">0 woorden</span>
+        </div>
       </article>
+
       <article class="bento-tile kpi-tile">
-        <span class="tile-kicker">04 · Bewerkingen</span>
-        <strong id="kpi-edits" class="kpi-value">Origineel</strong>
-        <span id="kpi-sync" class="tile-sub">Live gekoppeld aan ondertitels</span>
+        <span class="tile-kicker">CH 04 · SYNC &amp; EXPORT</span>
+        <div class="lcd-well">
+          <strong id="kpi-edits" class="kpi-value">ORIGINEEL</strong>
+          <span id="kpi-sync" class="lcd-sub">Live gekoppeld aan ondertitels</span>
+        </div>
       </article>
     </section>
 
-    <!-- Bento Rij 2: 12-koloms studio-grid -->
+    <!-- Studio Rack Rij 2: Monitor & Bedieningspaneel links, Transcript-console rechts -->
     <div class="bento-main">
-      <!-- Linkerkolom (5/12): Video Stage + Upload/AI Bento -->
       <div class="bento-col-left">
+        <!-- Broadcast Monitor -->
         <section class="bento-tile stage-tile" aria-labelledby="stage-heading">
           <div class="tile-head">
-            <h2 id="stage-heading">Voorbeeldspeler &amp; live ondertitels</h2>
+            <div class="head-with-led">
+              <span id="stage-led" class="led-dot" aria-hidden="true"></span>
+              <h2 id="stage-heading">Broadcast Monitor</h2>
+            </div>
             <span id="stage-duration" class="mono-chip">00:00</span>
           </div>
-          <div class="stage-frame">
-            <video id="video-player" controls preload="metadata" aria-label="Geladen videospeler"></video>
-            <div id="player-empty" class="stage-placeholder">
-              <p class="placeholder-title">Sleep hier een filmpje in of kies hieronder</p>
-              <p class="tile-sub">Live ondertitels verschijnen direct over je video zodra AI klaar is.</p>
+
+          <div class="monitor-bezel">
+            <div class="stage-frame">
+              <video id="video-player" controls preload="metadata" aria-label="Geladen videospeler"></video>
+              <div id="player-empty" class="stage-placeholder">
+                <p class="placeholder-title">NO VIDEO SIGNAL</p>
+                <p class="tile-sub">Sleep hieronder een filmpje in (ook &gt;100 MB, tot 2 GB) om te starten.</p>
+              </div>
             </div>
           </div>
         </section>
 
+        <!-- Tactiel Bedieningspaneel -->
         <section class="bento-tile controls-tile" aria-labelledby="upload-heading">
           <div class="tile-head">
-            <h2 id="upload-heading">Inladen &amp; AI-instellingen</h2>
-            <button id="reset-btn" type="button" class="btn-ghost">Wis</button>
+            <h2 id="upload-heading">Deck &amp; AI-Bediening</h2>
+            <button id="reset-btn" type="button" class="btn-ghost">Eject / Wis</button>
           </div>
 
           <form id="transcribe-form" action="/api/transcribe" method="POST" novalidate>
             <div class="field">
-              <label for="video-input">Videobestand</label>
+              <label for="video-input">Videobestand laden (tot 2 GB)</label>
               <div id="dropzone" class="dropzone">
                 <input
                   id="video-input"
@@ -97,32 +120,37 @@
                   accept=".mp4,.webm,.mov,.m4v,.mkv,video/*"
                   required
                 >
-                <p id="file-summary" class="file-summary">Kies een video (.mp4, .webm, .mov, .m4v, .mkv)</p>
+                <p id="file-summary" class="file-summary">Kies of sleep een video (.mp4, .webm, .mov, .m4v, .mkv · max. 2 GB)</p>
               </div>
             </div>
 
             <fieldset class="choice-group">
-              <legend>AI-motor</legend>
+              <legend>AI-motor selecteren</legend>
               <div class="seg-grid">
                 <label class="seg-option" for="mode-whisper">
                   <input id="mode-whisper" type="radio" name="mode" value="whisper-local" checked>
-                  <span>
+                  <span class="switch-led" aria-hidden="true"></span>
+                  <span class="seg-copy">
                     <strong>Lokaal AI (Whisper)</strong>
-                    <small>Gratis · geen key nodig</small>
+                    <small>Gratis · gebruikt server audio-extractie bij &gt;45 MB</small>
                   </span>
                 </label>
+
                 <label class="seg-option" for="mode-gemini">
                   <input id="mode-gemini" type="radio" name="mode" value="gemini">
-                  <span>
+                  <span class="switch-led" aria-hidden="true"></span>
+                  <span class="seg-copy">
                     <strong>Gemini 4 Neon</strong>
-                    <small>Via GEMINI_API_KEY / .env</small>
+                    <small>Cloud Files API (tot 2 GB) via GEMINI_API_KEY</small>
                   </span>
                 </label>
+
                 <label class="seg-option" for="mode-demo">
                   <input id="mode-demo" type="radio" name="mode" value="demo">
-                  <span>
+                  <span class="switch-led" aria-hidden="true"></span>
+                  <span class="seg-copy">
                     <strong>Snelle demo</strong>
-                    <small>Test zonder AI-wachttijd</small>
+                    <small>Direct testsegmenten zonder AI-wachttijd</small>
                   </span>
                 </label>
               </div>
@@ -157,21 +185,29 @@
             <div id="error-box" class="notice notice-error" role="alert" hidden></div>
             <div id="status-box" class="notice notice-info" role="status" aria-live="polite" hidden></div>
 
-            <button id="submit-btn" type="submit" class="btn-ink btn-full">Start AI-transcriptie</button>
+            <button id="submit-btn" type="submit" class="btn-ink btn-full">
+              <span class="btn-led" aria-hidden="true"></span>
+              <span>Start AI-transcriptie</span>
+            </button>
           </form>
         </section>
       </div>
 
-      <!-- Rechterkolom (7/12): Live Transcript Editor & Export Bento -->
+      <!-- Rechterkolom: Live Transcript Editor & Export Console -->
       <section class="bento-tile editor-tile" aria-labelledby="transcript-heading">
         <div class="tile-head editor-head">
           <div>
-            <h2 id="transcript-heading">Live transcript-editor</h2>
-            <p id="transcript-meta" class="tile-sub">Klik op een tijdstempel om te springen, of pas tekst direct inline aan.</p>
+            <h2 id="transcript-heading">Live Transcript-Console</h2>
+            <p id="transcript-meta" class="tile-sub">Klik op een tijdcode-toets om te springen, of bewerk regels direct inline.</p>
           </div>
           <div class="export-bar">
+            <button id="open-export-btn" type="button" class="btn-export-primary" disabled>
+              <span class="btn-led-green" aria-hidden="true"></span>
+              <span>Exporteer Video…</span>
+            </button>
             <button id="download-srt" type="button" class="btn-paper" disabled>.srt</button>
             <button id="download-vtt" type="button" class="btn-paper" disabled>.vtt</button>
+            <button id="download-ass" type="button" class="btn-paper" disabled>.ass</button>
             <button id="download-txt" type="button" class="btn-paper" disabled>.txt</button>
             <button id="copy-txt" type="button" class="btn-paper" disabled>Kopieer</button>
             <button id="copy-chapters" type="button" class="btn-paper" disabled>YT-hoofdstukken</button>
@@ -205,19 +241,163 @@
           </details>
         </div>
 
-        <ol id="transcript-list" class="transcript-list" aria-label="Bewerkbare tijdgestempelde transcriptregels"></ol>
-        <div id="transcript-empty" class="empty-canvas">
-          <p class="placeholder-title">Nog geen transcriptie</p>
-          <p class="tile-sub">Laad links een filmpje en klik op <strong>Start AI-transcriptie</strong>. Met <strong>Lokaal AI (Whisper)</strong> werkt dit direct zonder API-key.</p>
+        <div class="transcript-well">
+          <ol id="transcript-list" class="transcript-list" aria-label="Bewerkbare tijdgestempelde transcriptregels"></ol>
+          <div id="transcript-empty" class="empty-canvas">
+            <p class="placeholder-title">STANDBY · NOG GEEN TRANSCRIPTIE</p>
+            <p class="tile-sub">Laad links een filmpje (tot 2 GB) en druk op <strong>Start AI-transcriptie</strong>. Daarna exporteer je met één klik de complete video inclusief ondertitels in MP4, WebM, MKV of MOV.</p>
+          </div>
         </div>
       </section>
     </div>
   </main>
 
+  <!-- Native Modal Dialog: Video & Transcript Export Studio -->
+  <dialog id="export-dialog" class="export-dialog" closedby="any" aria-labelledby="export-dialog-title">
+    <div class="dialog-chassis">
+      <div class="dialog-head">
+        <div>
+          <span class="tile-kicker">MASTERING &amp; EXPORT CONSOLE</span>
+          <h1 id="export-dialog-title" class="dialog-title">Video &amp; Transcript Exporteren</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn-ghost" aria-label="Sluit exportvenster">Sluiten ✕</button>
+        </form>
+      </div>
+
+      <div class="dialog-body">
+        <form id="video-export-form" class="export-section" novalidate>
+          <div class="export-section-head">
+            <h2>1. Video mét ondertitels exporteren</h2>
+            <span id="export-engine-chip" class="mono-chip">FFmpeg klaar</span>
+          </div>
+
+          <fieldset class="choice-group">
+            <legend>Videoformaat</legend>
+            <div class="format-grid">
+              <label class="format-card" for="fmt-mp4">
+                <input id="fmt-mp4" type="radio" name="videoFormat" value="mp4" checked autofocus>
+                <span class="switch-led" aria-hidden="true"></span>
+                <span>
+                  <strong>MP4 (H.264 + AAC)</strong>
+                  <small>Universeel: YouTube, social, TV</small>
+                </span>
+              </label>
+
+              <label class="format-card" for="fmt-webm">
+                <input id="fmt-webm" type="radio" name="videoFormat" value="webm">
+                <span class="switch-led" aria-hidden="true"></span>
+                <span>
+                  <strong>WebM (VP9 + Opus)</strong>
+                  <small>Compact &amp; ideaal voor web</small>
+                </span>
+              </label>
+
+              <label class="format-card" for="fmt-mkv">
+                <input id="fmt-mkv" type="radio" name="videoFormat" value="mkv">
+                <span class="switch-led" aria-hidden="true"></span>
+                <span>
+                  <strong>MKV (Matroska)</strong>
+                  <small>Beste voor schakelbare ondertitels</small>
+                </span>
+              </label>
+
+              <label class="format-card" for="fmt-mov">
+                <input id="fmt-mov" type="radio" name="videoFormat" value="mov">
+                <span class="switch-led" aria-hidden="true"></span>
+                <span>
+                  <strong>MOV (QuickTime)</strong>
+                  <small>Premiere, DaVinci &amp; macOS</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="choice-group">
+            <legend>Ondertitel-methode</legend>
+            <div class="pill-row">
+              <label class="pill-radio" for="submode-burn">
+                <input id="submode-burn" type="radio" name="subtitleMode" value="burn" checked>
+                <span>Ingebrand (vast in beeld)</span>
+              </label>
+              <label class="pill-radio" for="submode-soft">
+                <input id="submode-soft" type="radio" name="subtitleMode" value="soft">
+                <span>Ondertitelspoor (aan/uit, razendsnel)</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset id="burn-style-group" class="choice-group">
+            <legend>Opmaak ingebrande ondertitels</legend>
+            <div class="style-controls-grid">
+              <label class="select-field" for="export-style-preset">
+                <span>Stijl</span>
+                <select id="export-style-preset" name="stylePreset">
+                  <option value="classic" selected>Studio Klassiek (wit + rand)</option>
+                  <option value="cinema">Bioscoop Balk (donker kader)</option>
+                  <option value="amber">Amber Accent (warm geel)</option>
+                </select>
+              </label>
+
+              <label class="select-field" for="export-position">
+                <span>Positie</span>
+                <select id="export-position" name="position">
+                  <option value="bottom" selected>Onderaan beeld</option>
+                  <option value="top">Bovenaan beeld</option>
+                </select>
+              </label>
+
+              <label class="select-field" for="export-font-size">
+                <span>Tekstgrootte</span>
+                <select id="export-font-size" name="fontSize">
+                  <option value="18">Compact (18px)</option>
+                  <option value="22" selected>Normaal (22px)</option>
+                  <option value="28">Groot (28px)</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+
+          <div id="export-progress-wrap" class="progress-wrap" hidden>
+            <div class="progress-head">
+              <span id="export-progress-label">Export voorbereiden…</span>
+              <span id="export-progress-pct" class="mono-chip">0%</span>
+            </div>
+            <progress id="export-progress-bar" max="100" value="0"></progress>
+          </div>
+
+          <div id="export-error" class="notice notice-error" role="alert" hidden></div>
+          <div id="export-status" class="notice notice-info" role="status" aria-live="polite" hidden></div>
+
+          <div class="dialog-actions">
+            <button id="start-video-export-btn" type="submit" class="btn-export-primary btn-full">
+              <span class="btn-led-green" aria-hidden="true"></span>
+              <span>Render &amp; Download Video</span>
+            </button>
+            <a id="export-download-link" class="btn-paper btn-download-link" hidden download>Opnieuw downloaden</a>
+          </div>
+        </form>
+
+        <section class="export-section" aria-labelledby="sub-files-heading">
+          <h2 id="sub-files-heading">2. Losse ondertitel- &amp; transcriptbestanden</h2>
+          <p class="tile-sub">Directe download van het huidige (bewerkte) transcript:</p>
+          <div class="sub-export-grid">
+            <button type="button" class="btn-paper" data-quick-export="srt">.srt (SubRip)</button>
+            <button type="button" class="btn-paper" data-quick-export="vtt">.vtt (WebVTT)</button>
+            <button type="button" class="btn-paper" data-quick-export="ass">.ass (Gestileerd)</button>
+            <button type="button" class="btn-paper" data-quick-export="txt">.txt (Platte tekst)</button>
+            <button type="button" class="btn-paper" data-quick-export="json">.json (Data)</button>
+            <button type="button" class="btn-paper" data-quick-export="chapters">YouTube-hoofdstukken</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>VideoScribe Studio v3 · Paper &amp; E-Ink Bento Edition</span>
-      <span>Lokale Whisper AI (WebGPU/WASM) + optioneel Gemini <code>gemini-4-neon</code> via <code>GEMINI_API_KEY</code></span>
+      <span>VideoScribe Studio MK-IV · Tactile Skeuomorphic Broadcast Edition</span>
+      <span>Uploads tot 2 GB · Lokale Whisper AI + Gemini <code>gemini-4-neon</code> · MP4 / WebM / MKV / MOV Export</span>
     </div>
   </footer>
 

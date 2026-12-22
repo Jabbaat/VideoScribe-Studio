@@ -2,8 +2,11 @@
   "use strict";
 
   const ALLOWED_EXTENSIONS = [".mp4", ".webm", ".mov", ".m4v", ".mkv"];
-  const MAX_MB = 200;
+  const SERVER_AUDIO_THRESHOLD_BYTES = 45 * 1024 * 1024; // >45 MB -> snelle server FFmpeg audio-extractie
   const THEME_STORAGE_KEY = "videoscribe-theme";
+
+  let maxUploadMb = 2048;
+  let ffmpegAvailable = false;
 
   const form = document.getElementById("transcribe-form");
   const videoInput = document.getElementById("video-input");
@@ -14,6 +17,8 @@
   const errorBox = document.getElementById("error-box");
   const statusBox = document.getElementById("status-box");
   const apiBadge = document.getElementById("api-badge");
+  const apiBadgeText = document.getElementById("api-badge-text");
+  const stageLed = document.getElementById("stage-led");
   const videoPlayer = document.getElementById("video-player");
   const playerEmpty = document.getElementById("player-empty");
   const stageDuration = document.getElementById("stage-duration");
@@ -45,16 +50,38 @@
   const editCounter = document.getElementById("edit-counter");
   const revertEditsBtn = document.getElementById("revert-edits-btn");
 
+  const openExportBtn = document.getElementById("open-export-btn");
   const downloadSrtBtn = document.getElementById("download-srt");
   const downloadVttBtn = document.getElementById("download-vtt");
+  const downloadAssBtn = document.getElementById("download-ass");
   const downloadTxtBtn = document.getElementById("download-txt");
   const copyTxtBtn = document.getElementById("copy-txt");
   const copyChaptersBtn = document.getElementById("copy-chapters");
+
+  const exportDialog = document.getElementById("export-dialog");
+  const videoExportForm = document.getElementById("video-export-form");
+  const exportEngineChip = document.getElementById("export-engine-chip");
+  const burnStyleGroup = document.getElementById("burn-style-group");
+  const exportStylePreset = document.getElementById("export-style-preset");
+  const exportPosition = document.getElementById("export-position");
+  const exportFontSize = document.getElementById("export-font-size");
+  const exportProgressWrap = document.getElementById("export-progress-wrap");
+  const exportProgressBar = document.getElementById("export-progress-bar");
+  const exportProgressLabel = document.getElementById("export-progress-label");
+  const exportProgressPct = document.getElementById("export-progress-pct");
+  const exportError = document.getElementById("export-error");
+  const exportStatus = document.getElementById("export-status");
+  const startVideoExportBtn = document.getElementById("start-video-export-btn");
+  const exportDownloadLink = document.getElementById("export-download-link");
+
   const themeButtons = Array.from(document.querySelectorAll(".theme-btn"));
 
   let selectedFile = null;
+  let uploadedMediaId = null;
+  let uploadedForFile = null;
   let videoObjectUrl = null;
   let trackObjectUrl = null;
+  let browserExportUrl = null;
   let currentResult = null;
   let originalSegments = [];
   let workingSegments = [];
@@ -62,7 +89,7 @@
   let syncTimer = null;
   let whisperWorker = null;
 
-  /* -------------------- Theme (Paper / Dark Ink / Auto) -------------------- */
+  /* -------------------- Theme (Zilver / Studio Dark / Auto) -------------------- */
   function applyTheme(value, { persist = true } = {}) {
     const valid = value === "light" || value === "dark" ? value : "light dark";
     const meta = document.querySelector('meta[name="color-scheme"]');
@@ -97,7 +124,38 @@
     applyTheme("light dark", { persist: false });
   }
 
-  /* -------------------- Formatting & Export builders -------------------- */
+  /* -------------------- Dialog light-dismiss fallback -------------------- */
+  if (!("closedBy" in HTMLDialogElement.prototype) && exportDialog) {
+    const isOutside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    exportDialog.addEventListener("pointerdown", (e) => {
+      pressedOutside = isOutside(e, exportDialog);
+    });
+    exportDialog.addEventListener("pointerup", (e) => {
+      if (pressedOutside && isOutside(e, exportDialog)) {
+        exportDialog.close();
+      }
+    });
+  }
+
+  if (exportDialog) {
+    exportDialog.addEventListener("close", () => {
+      exportDialog.returnValue = "";
+    });
+  }
+
+  /* -------------------- Formatting & Subtitle Builders -------------------- */
+  function formatFileSize(bytes) {
+    const mb = bytes / (1024 * 1024);
+    if (mb >= 1024) {
+      return `${(mb / 1024).toFixed(2)} GB`;
+    }
+    return `${mb.toFixed(1)} MB`;
+  }
+
   function formatMMSS(seconds) {
     const safe = Math.max(0, Math.floor(Number(seconds) || 0));
     const mins = String(Math.floor(safe / 60)).padStart(2, "0");
@@ -113,6 +171,16 @@
     const secs = String(Math.floor((totalMs % 60000) / 1000)).padStart(2, "0");
     const ms = String(totalMs % 1000).padStart(3, "0");
     return `${hours}:${mins}:${secs}${isVtt ? "." : ","}${ms}`;
+  }
+
+  function formatAssTime(seconds) {
+    const safe = Math.max(0, Number(seconds) || 0);
+    const totalCs = Math.round(safe * 100);
+    const hours = Math.floor(totalCs / 360000);
+    const mins = String(Math.floor((totalCs % 360000) / 6000)).padStart(2, "0");
+    const secs = String(Math.floor((totalCs % 6000) / 100)).padStart(2, "0");
+    const cs = String(totalCs % 100).padStart(2, "0");
+    return `${hours}:${mins}:${secs}.${cs}`;
   }
 
   function buildSrtFromSegments(segments) {
@@ -136,8 +204,61 @@
     return lines.join("\n");
   }
 
+  function buildAssFromSegments(segments, presetKey = "classic", fontSize = 22, position = "bottom") {
+    const presets = {
+      classic: { primary: "&H00FFFFFF", outline: "&H00121212", back: "&H80000000", borderStyle: 1, outlineW: 2.2, shadow: 1.2 },
+      cinema: { primary: "&H00F8FAFC", outline: "&HBF0A0C10", back: "&HBF0A0C10", borderStyle: 3, outlineW: 6, shadow: 0 },
+      amber: { primary: "&H003BD6FF", outline: "&H000D0D0D", back: "&H88000000", borderStyle: 1, outlineW: 2.4, shadow: 1.5 },
+    };
+    const p = presets[presetKey] || presets.classic;
+    const align = position === "top" ? 8 : 2;
+    const lines = [
+      "[Script Info]",
+      "ScriptType: v4.00+",
+      "PlayResX: 1280",
+      "PlayResY: 720",
+      "WrapStyle: 0",
+      "ScaledBorderAndShadow: yes",
+      "",
+      "[V4+ Styles]",
+      "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+      `Style: Default,Segoe UI,${fontSize},${p.primary},&H000000FF,${p.outline},${p.back},-1,0,0,0,100,100,0,0,${p.borderStyle},${p.outlineW},${p.shadow},${align},48,48,26,1`,
+      "",
+      "[Events]",
+      "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ];
+    segments.forEach((seg) => {
+      const escaped = String(seg.text || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/\{/g, "\\{")
+        .replace(/\}/g, "\\}")
+        .replace(/\r?\n+/g, "\\N")
+        .trim();
+      lines.push(
+        `Dialogue: 0,${formatAssTime(seg.start)},${formatAssTime(Math.max(seg.end, seg.start + 0.3))},Default,,0,0,0,,${escaped}`
+      );
+    });
+    return lines.join("\n") + "\n";
+  }
+
   function buildPlainTextFromSegments(segments) {
     return segments.map((seg) => `[${formatMMSS(seg.start)}] ${seg.text}`).join("\n") + (segments.length ? "\n" : "");
+  }
+
+  function buildJsonFromSegments(segments) {
+    return (
+      JSON.stringify(
+        {
+          app: "VideoScribe Studio v4",
+          source_file: selectedFile ? selectedFile.name : "",
+          language: (currentResult && currentResult.language) || "nl",
+          segment_count: segments.length,
+          segments,
+        },
+        null,
+        2
+      ) + "\n"
+    );
   }
 
   function buildYouTubeChapters(segments) {
@@ -182,9 +303,23 @@
     if (label) progressLabel.textContent = label;
   }
 
+  function setExportProgress(pct, label) {
+    if (pct === null) {
+      exportProgressWrap.hidden = true;
+      return;
+    }
+    exportProgressWrap.hidden = false;
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    exportProgressBar.value = clamped;
+    exportProgressPct.textContent = `${clamped}%`;
+    if (label) exportProgressLabel.textContent = label;
+  }
+
   function setExportEnabled(enabled) {
+    openExportBtn.disabled = !(enabled && selectedFile);
     downloadSrtBtn.disabled = !enabled;
     downloadVttBtn.disabled = !enabled;
+    downloadAssBtn.disabled = !enabled;
     downloadTxtBtn.disabled = !enabled;
     copyTxtBtn.disabled = !enabled;
     copyChaptersBtn.disabled = !enabled;
@@ -198,8 +333,8 @@
       return `Bestandstype van '${file.name}' wordt niet ondersteund. Gebruik: ${ALLOWED_EXTENSIONS.join(", ")}.`;
     }
     if (file.size === 0) return "Dit videobestand is leeg (0 bytes).";
-    if (file.size > MAX_MB * 1024 * 1024) {
-      return `Bestand is te groot (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximaal ${MAX_MB} MB.`;
+    if (file.size > maxUploadMb * 1024 * 1024) {
+      return `Bestand is te groot (${formatFileSize(file.size)}). Maximaal ${maxUploadMb} MB.`;
     }
     return null;
   }
@@ -208,14 +343,14 @@
     const checked = form.querySelector('input[name="mode"]:checked');
     const val = checked ? checked.value : "whisper-local";
     if (val === "whisper-local") {
-      kpiEngine.textContent = "Whisper Lokaal";
-      kpiEngineSub.textContent = "100% gratis in browser (WebGPU/WASM)";
+      kpiEngine.textContent = "WHISPER LOKAAL";
+      kpiEngineSub.textContent = "Gratis · geschikt voor video's >100 MB";
     } else if (val === "gemini") {
-      kpiEngine.textContent = "Gemini 4 Neon";
-      kpiEngineSub.textContent = "Server API via GEMINI_API_KEY / .env";
+      kpiEngine.textContent = "GEMINI 4 NEON";
+      kpiEngineSub.textContent = "Cloud Files API (tot 2 GB)";
     } else {
-      kpiEngine.textContent = "Snelle demo";
-      kpiEngineSub.textContent = "Voorbeeldregels zonder AI-wachttijd";
+      kpiEngine.textContent = "SNELLE DEMO";
+      kpiEngineSub.textContent = "Testsegmenten zonder wachttijd";
     }
   }
 
@@ -223,30 +358,170 @@
     radio.addEventListener("change", updateEngineKpi);
   });
 
-  /* -------------------- Video & Audio Extraction (16 kHz mono) -------------------- */
+  /* -------------------- Chunked Upload Cache (>100 MB tot 2 GB) -------------------- */
+  function releaseServerUpload() {
+    if (!uploadedMediaId) return;
+    const oldId = uploadedMediaId;
+    uploadedMediaId = null;
+    uploadedForFile = null;
+    fetch(`/api/upload?upload_id=${encodeURIComponent(oldId)}`, {
+      method: "DELETE",
+      keepalive: true,
+    }).catch(() => {});
+  }
+
+  window.addEventListener("pagehide", releaseServerUpload);
+
+  function ensureUploadedToServer(file, onUploadProgress) {
+    if (uploadedMediaId && uploadedForFile === file) {
+      if (onUploadProgress) onUploadProgress(100);
+      return Promise.resolve(uploadedMediaId);
+    }
+
+    releaseServerUpload();
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const params = new URLSearchParams({ filename: file.name });
+      xhr.open("POST", `/api/upload?${params.toString()}`);
+      xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+      xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name));
+
+      xhr.upload.addEventListener("progress", (evt) => {
+        if (evt.lengthComputable && onUploadProgress) {
+          const pct = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
+          onUploadProgress(pct, evt.loaded, evt.total);
+        }
+      });
+
+      xhr.addEventListener("load", () => {
+        let payload = {};
+        try {
+          payload = JSON.parse(xhr.responseText || "{}");
+        } catch {}
+        if (xhr.status >= 200 && xhr.status < 300 && payload.upload_id) {
+          uploadedMediaId = payload.upload_id;
+          uploadedForFile = file;
+          if (onUploadProgress) onUploadProgress(100, file.size, file.size);
+          resolve(uploadedMediaId);
+        } else {
+          reject(new Error(payload.error || `Upload naar lokale server mislukt (HTTP ${xhr.status}).`));
+        }
+      });
+
+      xhr.addEventListener("error", () => {
+        reject(new Error("Netwerkfout bij het streamen van de video naar de lokale server."));
+      });
+
+      xhr.send(file);
+    });
+  }
+
+  /* -------------------- Video Preview & 16 kHz Audio Extraction -------------------- */
   function attachVideoPreview(file) {
     if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
     videoObjectUrl = URL.createObjectURL(file);
     videoPlayer.src = videoObjectUrl;
     videoPlayer.classList.add("has-video");
     playerEmpty.hidden = true;
-    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-    fileSummary.textContent = `${file.name} (${sizeMb} MB)`;
+    stageLed.classList.add("is-ready");
+    stageLed.classList.remove("is-active");
+
+    const sizeLabel = formatFileSize(file.size);
+    const largeTag = file.size > 100 * 1024 * 1024 ? " · groot bestand (>100 MB)" : "";
+    fileSummary.textContent = `${file.name} (${sizeLabel}${largeTag})`;
     kpiFile.textContent = file.name;
-    kpiFileSub.textContent = `${sizeMb} MB · klaar voor transcriptie`;
+    kpiFileSub.textContent = `${sizeLabel}${largeTag}`;
   }
 
   videoPlayer.addEventListener("loadedmetadata", () => {
     if (Number.isFinite(videoPlayer.duration) && videoPlayer.duration > 0) {
       stageDuration.textContent = formatMMSS(videoPlayer.duration);
       if (selectedFile) {
-        const sizeMb = (selectedFile.size / (1024 * 1024)).toFixed(2);
-        kpiFileSub.textContent = `${sizeMb} MB · duur ${formatMMSS(videoPlayer.duration)}`;
+        kpiFileSub.textContent = `${formatFileSize(selectedFile.size)} · duur ${formatMMSS(videoPlayer.duration)}`;
       }
     }
   });
 
-  async function extractAudio16kHz(file) {
+  videoPlayer.addEventListener("play", () => {
+    stageLed.classList.add("is-active");
+  });
+
+  videoPlayer.addEventListener("pause", () => {
+    stageLed.classList.remove("is-active");
+  });
+
+  videoPlayer.addEventListener("ended", () => {
+    stageLed.classList.remove("is-active");
+  });
+
+  function parsePcm16Wav(arrayBuffer) {
+    const view = new DataView(arrayBuffer);
+    if (arrayBuffer.byteLength < 44) {
+      throw new Error("Ontvangen WAV-bestand is te klein of ongeldig.");
+    }
+    let offset = 12;
+    let sampleRate = 16000;
+    let dataOffset = 44;
+    let dataSize = arrayBuffer.byteLength - 44;
+
+    while (offset + 8 <= arrayBuffer.byteLength) {
+      const chunkId =
+        String.fromCharCode(
+          view.getUint8(offset),
+          view.getUint8(offset + 1),
+          view.getUint8(offset + 2),
+          view.getUint8(offset + 3)
+        );
+      const chunkSize = view.getUint32(offset + 4, true);
+      if (chunkId === "fmt " && offset + 16 <= arrayBuffer.byteLength) {
+        sampleRate = view.getUint32(offset + 12, true) || 16000;
+      } else if (chunkId === "data") {
+        dataOffset = offset + 8;
+        dataSize = Math.min(chunkSize, arrayBuffer.byteLength - dataOffset);
+        break;
+      }
+      offset += 8 + chunkSize + (chunkSize % 2);
+    }
+
+    const sampleCount = Math.floor(dataSize / 2);
+    const floatSamples = new Float32Array(sampleCount);
+    for (let i = 0; i < sampleCount; i += 1) {
+      floatSamples[i] = view.getInt16(dataOffset + i * 2, true) / 32768;
+    }
+    return {
+      samples: floatSamples,
+      duration: sampleCount / sampleRate,
+    };
+  }
+
+  async function extractAudioViaServer(file) {
+    setProgress(4, `Video streamen naar lokale server (${formatFileSize(file.size)})…`);
+    const uploadId = await ensureUploadedToServer(file, (pct) => {
+      setProgress(Math.max(5, Math.round(pct * 0.25)), `Video inladen op server: ${pct}%`);
+    });
+
+    setProgress(28, "FFmpeg extraheert 16 kHz spraakspoor (laag geheugengebruik)…");
+    const resp = await fetch(`/api/extract-audio?upload_id=${encodeURIComponent(uploadId)}`, {
+      method: "POST",
+    });
+    if (!resp.ok) {
+      let errMsg = "Server audio-extractie mislukt.";
+      try {
+        const errJson = await resp.json();
+        if (errJson.error) errMsg = errJson.error;
+      } catch {}
+      throw new Error(errMsg);
+    }
+    const wavBuffer = await resp.arrayBuffer();
+    const parsed = parsePcm16Wav(wavBuffer);
+    const headerDur = Number(resp.headers.get("X-Audio-Duration"));
+    return {
+      samples: parsed.samples,
+      duration: Number.isFinite(headerDur) && headerDur > 0 ? headerDur : parsed.duration,
+    };
+  }
+
+  async function extractAudioInBrowser(file) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) {
       throw new Error("Je browser ondersteunt geen Web Audio API voor audio-extractie.");
@@ -272,6 +547,21 @@
       samples: rendered.getChannelData(0),
       duration: decoded.duration,
     };
+  }
+
+  async function extractAudio16kHz(file) {
+    if (ffmpegAvailable && file.size > SERVER_AUDIO_THRESHOLD_BYTES) {
+      return extractAudioViaServer(file);
+    }
+    try {
+      return await extractAudioInBrowser(file);
+    } catch (browserErr) {
+      if (ffmpegAvailable) {
+        showStatus("Browser-audio decodering niet mogelijk voor dit formaat — schakelt over op FFmpeg audio-extractie…");
+        return extractAudioViaServer(file);
+      }
+      throw browserErr;
+    }
   }
 
   function runWhisperInWorker(samples, language, duration) {
@@ -351,10 +641,10 @@
       .split(/\s+/)
       .filter(Boolean).length;
 
-    kpiSegments.textContent = `${workingSegments.length} regels`;
+    kpiSegments.textContent = `${workingSegments.length} REGELS`;
     kpiWords.textContent = `${totalWords} woorden`;
     editCounter.textContent = editedCount === 1 ? "1 regel aangepast" : `${editedCount} regels aangepast`;
-    kpiEdits.textContent = editedCount === 0 ? "Origineel" : `${editedCount} aangepast`;
+    kpiEdits.textContent = editedCount === 0 ? "ORIGINEEL" : `${editedCount} AANGEPAST`;
     revertEditsBtn.disabled = editedCount === 0;
   }
 
@@ -481,19 +771,285 @@
     URL.revokeObjectURL(url);
   }
 
+  function triggerUrlDownload(url, downloadName) {
+    const link = document.createElement("a");
+    link.href = url;
+    if (downloadName) link.download = downloadName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  /* -------------------- Multi-format Video Export (FFmpeg + Browser Fallback) -------------------- */
+  function updateSubtitleStyleVisibility() {
+    const selectedMode = videoExportForm.querySelector('input[name="subtitleMode"]:checked');
+    const isBurn = !selectedMode || selectedMode.value === "burn";
+    burnStyleGroup.hidden = !isBurn;
+  }
+
+  videoExportForm.querySelectorAll('input[name="subtitleMode"]').forEach((radio) => {
+    radio.addEventListener("change", updateSubtitleStyleVisibility);
+  });
+  updateSubtitleStyleVisibility();
+
+  async function pollExportJob(jobId) {
+    while (true) {
+      const resp = await fetch(`/api/export-jobs/${encodeURIComponent(jobId)}`);
+      const job = await resp.json();
+      if (!resp.ok) {
+        throw new Error(job.error || "Kon exportstatus niet opvragen.");
+      }
+      setExportProgress(job.progress ?? 50, job.message || "Bezig met renderen…");
+      if (job.status === "done") {
+        return job;
+      }
+      if (job.status === "error") {
+        throw new Error(job.error || "Video-export is mislukt.");
+      }
+      await new Promise((r) => setTimeout(r, 450));
+    }
+  }
+
+  async function exportVideoInBrowserFallback(format, stylePreset, position, fontSize) {
+    if (!selectedFile || !workingSegments.length) {
+      throw new Error("Geen video of transcript geladen.");
+    }
+    if (typeof MediaRecorder === "undefined") {
+      throw new Error("MediaRecorder wordt niet ondersteund door deze browser.");
+    }
+    const candidates =
+      format === "mp4"
+        ? ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"]
+        : ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+    const mimeType = candidates.find((m) => MediaRecorder.isTypeSupported(m)) || "video/webm";
+    const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+
+    const offVideo = document.createElement("video");
+    offVideo.src = videoObjectUrl;
+    offVideo.muted = false;
+    offVideo.playsInline = true;
+    await new Promise((res, rej) => {
+      offVideo.onloadedmetadata = res;
+      offVideo.onerror = () => rej(new Error("Kon video niet laden voor browser-export."));
+    });
+
+    const canvas = document.createElement("canvas");
+    canvas.width = offVideo.videoWidth || 1280;
+    canvas.height = offVideo.videoHeight || 720;
+    const ctx = canvas.getContext("2d");
+
+    const canvasStream = canvas.captureStream(30);
+    const captureAudio =
+      typeof offVideo.captureStream === "function"
+        ? offVideo.captureStream().getAudioTracks()
+        : typeof offVideo.mozCaptureStream === "function"
+        ? offVideo.mozCaptureStream().getAudioTracks()
+        : [];
+    const combined = new MediaStream([...canvasStream.getVideoTracks(), ...captureAudio]);
+
+    const chunks = [];
+    const recorder = new MediaRecorder(combined, { mimeType });
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    const drawFrame = () => {
+      ctx.drawImage(offVideo, 0, 0, canvas.width, canvas.height);
+      const t = offVideo.currentTime;
+      const seg = workingSegments.find((s) => t >= s.start && t <= s.end);
+      if (seg && seg.text) {
+        const px = Math.round((fontSize / 720) * canvas.height * 1.45);
+        ctx.font = `700 ${px}px "Segoe UI", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const y = position === "top" ? canvas.height * 0.12 : canvas.height * 0.88;
+        const maxW = canvas.width * 0.86;
+        if (stylePreset === "cinema") {
+          const metrics = ctx.measureText(seg.text);
+          const boxW = Math.min(maxW, metrics.width + px * 1.2);
+          ctx.fillStyle = "rgba(10, 12, 16, 0.78)";
+          ctx.fillRect((canvas.width - boxW) / 2, y - px * 0.8, boxW, px * 1.6);
+        }
+        ctx.lineWidth = Math.max(3, px * 0.14);
+        ctx.strokeStyle = "#0d0d0d";
+        ctx.fillStyle = stylePreset === "amber" ? "#ffd63b" : "#ffffff";
+        ctx.strokeText(seg.text, canvas.width / 2, y, maxW);
+        ctx.fillText(seg.text, canvas.width / 2, y, maxW);
+      }
+      if (offVideo.duration > 0) {
+        setExportProgress(Math.min(98, Math.round((t / offVideo.duration) * 100)), "Realtime browser-export…");
+      }
+      if (!offVideo.ended && !offVideo.paused) {
+        requestAnimationFrame(drawFrame);
+      }
+    };
+
+    const donePromise = new Promise((resolve) => {
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: mimeType });
+        if (browserExportUrl) URL.revokeObjectURL(browserExportUrl);
+        browserExportUrl = URL.createObjectURL(blob);
+        resolve({ url: browserExportUrl, ext, size: blob.size });
+      };
+    });
+
+    recorder.start(250);
+    offVideo.currentTime = 0;
+    await offVideo.play();
+    drawFrame();
+    await new Promise((resolve) => {
+      offVideo.onended = resolve;
+    });
+    recorder.stop();
+    const out = await donePromise;
+    const baseName = selectedFile.name.replace(/\.[^.]+$/, "");
+    return {
+      downloadUrl: out.url,
+      downloadName: `${baseName}_ingebrand.${out.ext}`,
+      sizeBytes: out.size,
+    };
+  }
+
+  videoExportForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    exportError.hidden = true;
+    exportStatus.hidden = true;
+    exportDownloadLink.hidden = true;
+
+    if (!selectedFile || !workingSegments.length) {
+      exportError.textContent = "Laad eerst een video en genereer een transcript voordat je exporteert.";
+      exportError.hidden = false;
+      return;
+    }
+
+    const fd = new FormData(videoExportForm);
+    const videoFormat = String(fd.get("videoFormat") || "mp4");
+    const subtitleMode = String(fd.get("subtitleMode") || "burn");
+    const stylePreset = String(exportStylePreset.value || "classic");
+    const position = String(exportPosition.value || "bottom");
+    const fontSize = Number(exportFontSize.value || 22);
+
+    startVideoExportBtn.disabled = true;
+    try {
+      if (ffmpegAvailable) {
+        setExportProgress(3, `Bronvideo voorbereiden (${formatFileSize(selectedFile.size)})…`);
+        const uploadId = await ensureUploadedToServer(selectedFile, (pct) => {
+          setExportProgress(Math.max(4, Math.round(pct * 0.25)), `Bronvideo streamen naar server: ${pct}%`);
+        });
+
+        setExportProgress(28, "Export-taak starten op FFmpeg…");
+        const startResp = await fetch("/api/export-video", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            upload_id: uploadId,
+            format: videoFormat,
+            subtitle_mode: subtitleMode,
+            style_preset: stylePreset,
+            position,
+            font_size: fontSize,
+            language: (currentResult && currentResult.language) || "nl",
+            segments: workingSegments,
+          }),
+        });
+        const startPayload = await startResp.json();
+        if (!startResp.ok || !startPayload.job_id) {
+          throw new Error(startPayload.error || "Kon video-export niet starten.");
+        }
+
+        const finished = await pollExportJob(startPayload.job_id);
+        const downloadUrl = `/api/export-jobs/${encodeURIComponent(startPayload.job_id)}/download`;
+        const downloadName = finished.download_name || `export.${videoFormat}`;
+        exportDownloadLink.href = downloadUrl;
+        exportDownloadLink.download = downloadName;
+        exportDownloadLink.hidden = false;
+        triggerUrlDownload(downloadUrl, downloadName);
+
+        const sizeText = finished.size_bytes ? ` (${formatFileSize(finished.size_bytes)})` : "";
+        exportStatus.textContent = `Gelukt! '${downloadName}'${sizeText} is gereed en gestart met downloaden.`;
+        exportStatus.hidden = false;
+      } else {
+        setExportProgress(5, "FFmpeg ontbreekt — start realtime browser-export…");
+        const out = await exportVideoInBrowserFallback(videoFormat, stylePreset, position, fontSize);
+        exportDownloadLink.href = out.downloadUrl;
+        exportDownloadLink.download = out.downloadName;
+        exportDownloadLink.hidden = false;
+        triggerUrlDownload(out.downloadUrl, out.downloadName);
+        exportStatus.textContent = `Browser-export klaar: '${out.downloadName}' (${formatFileSize(out.sizeBytes)}).`;
+        exportStatus.hidden = false;
+      }
+    } catch (err) {
+      exportError.textContent = err.message || "Exporteren van de video is mislukt.";
+      exportError.hidden = false;
+    } finally {
+      startVideoExportBtn.disabled = false;
+      setTimeout(() => setExportProgress(null), 1200);
+    }
+  });
+
+  openExportBtn.addEventListener("click", () => {
+    if (!exportDialog) return;
+    exportError.hidden = true;
+    exportStatus.hidden = true;
+    exportDialog.showModal();
+  });
+
+  document.querySelectorAll("[data-quick-export]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!currentResult || !workingSegments.length) return;
+      const kind = btn.dataset.quickExport;
+      if (kind === "srt") {
+        downloadFile(currentResult.srt, "srt", "text/plain;charset=utf-8");
+      } else if (kind === "vtt") {
+        downloadFile(currentResult.vtt, "vtt", "text/vtt;charset=utf-8");
+      } else if (kind === "ass") {
+        const ass = buildAssFromSegments(
+          workingSegments,
+          exportStylePreset.value,
+          Number(exportFontSize.value || 22),
+          exportPosition.value
+        );
+        downloadFile(ass, "ass", "text/plain;charset=utf-8");
+      } else if (kind === "txt") {
+        downloadFile(currentResult.txt, "txt", "text/plain;charset=utf-8");
+      } else if (kind === "json") {
+        downloadFile(buildJsonFromSegments(workingSegments), "json", "application/json;charset=utf-8");
+      } else if (kind === "chapters") {
+        try {
+          await navigator.clipboard.writeText(buildYouTubeChapters(workingSegments));
+          exportStatus.textContent = "YouTube-hoofdstukken gekopieerd naar je klembord.";
+          exportStatus.hidden = false;
+        } catch {
+          exportError.textContent = "Kopiëren naar klembord werd geblokkeerd door de browser.";
+          exportError.hidden = false;
+        }
+      }
+    });
+  });
+
   /* -------------------- Health & Events -------------------- */
   async function loadHealth() {
     try {
       const resp = await fetch("/api/health");
       if (!resp.ok) throw new Error("Healthcheck mislukt");
       const data = await resp.json();
-      if (data.has_api_key) {
-        apiBadge.textContent = `Whisper lokaal + Gemini (${data.model}) klaar`;
-      } else {
-        apiBadge.textContent = "Whisper AI lokaal klaar · 100% gratis";
+      if (typeof data.max_upload_mb === "number" && data.max_upload_mb > 0) {
+        maxUploadMb = data.max_upload_mb;
       }
+      ffmpegAvailable = Boolean(data.ffmpeg_available);
+      apiBadge.classList.add("is-ready");
+      const maxLabel = maxUploadMb >= 1024 ? `${(maxUploadMb / 1024).toFixed(0)} GB` : `${maxUploadMb} MB`;
+      if (data.has_api_key) {
+        apiBadgeText.textContent = `Whisper + Gemini (${data.model}) · max ${maxLabel}`;
+      } else {
+        apiBadgeText.textContent = `Whisper lokaal · FFmpeg ${ffmpegAvailable ? "aan" : "uit"} · max ${maxLabel}`;
+      }
+      exportEngineChip.textContent = ffmpegAvailable
+        ? "FFmpeg: MP4 · WebM · MKV · MOV"
+        : "Browser-fallback (WebM/MP4)";
     } catch {
-      apiBadge.textContent = "Server niet bereikbaar";
+      apiBadge.classList.remove("is-ready");
+      apiBadgeText.textContent = "Server niet bereikbaar";
     }
   }
 
@@ -505,9 +1061,17 @@
       showError(error);
       return;
     }
+    releaseServerUpload();
     selectedFile = file;
     attachVideoPreview(file);
-    showStatus("Video geladen. Klik op 'Start AI-transcriptie' — Whisper werkt direct zonder API-key.");
+    setExportEnabled(workingSegments.length > 0);
+    if (file.size > 100 * 1024 * 1024) {
+      showStatus(
+        `Grote video geladen (${formatFileSize(file.size)}). Gestreamde server-verwerking is actief — klaar voor AI-transcriptie en video-export.`
+      );
+    } else {
+      showStatus("Video geladen. Druk op 'Start AI-transcriptie' — Whisper werkt direct zonder API-key.");
+    }
   }
 
   videoInput.addEventListener("change", () => {
@@ -599,8 +1163,13 @@
 
     try {
       if (mode === "whisper-local") {
-        showStatus("Stap 1/3: Audio wordt in je browser uit het filmpje gehaald…");
-        setProgress(15, "Audio-spoor decoderen naar 16 kHz…");
+        const useServerAudio = ffmpegAvailable && file.size > SERVER_AUDIO_THRESHOLD_BYTES;
+        showStatus(
+          useServerAudio
+            ? `Stap 1/3: Groot bestand (${formatFileSize(file.size)}) — FFmpeg extraheert compact 16 kHz spraakspoor…`
+            : "Stap 1/3: Audio wordt uit het filmpje gehaald…"
+        );
+        setProgress(12, "Audio-spoor voorbereiden (16 kHz)…");
         const { samples, duration } = await extractAudio16kHz(file);
 
         showStatus("Stap 2/3: Lokale Whisper AI verwerkt de spraak (100% privé op jouw pc)…");
@@ -611,27 +1180,27 @@
           mode: `whisper-${whisperResult.device}`,
           model: whisperResult.model,
           language: lang,
-          note: `Echt getranscribeerd met lokale Whisper AI (${whisperResult.device.toUpperCase()}) in je browser — geen API-key nodig en 100% privé.`,
+          note: `Echt getranscribeerd met lokale Whisper AI (${whisperResult.device.toUpperCase()}) — klaar om als video met ondertitels te exporteren.`,
           segment_count: whisperResult.segments.length,
           segments: whisperResult.segments,
         });
-        showStatus(`Gelukt! ${whisperResult.segments.length} echte ondertitelregels gemaakt met Whisper AI.`);
+        showStatus(`Gelukt! ${whisperResult.segments.length} ondertitelregels gemaakt met Whisper AI.`);
       } else {
-        setProgress(35, mode === "gemini" ? "Uploaden naar Gemini 4 Neon…" : "Demo-transcript ophalen…");
+        setProgress(8, `Video uploaden (${formatFileSize(file.size)})…`);
+        const uploadId = await ensureUploadedToServer(file, (pct) => {
+          setProgress(Math.max(8, Math.round(pct * 0.5)), `Uploaden naar lokale server: ${pct}%`);
+        });
+
+        setProgress(65, mode === "gemini" ? "Verwerken via Gemini 4 Neon…" : "Demo-transcript ophalen…");
         const duration =
           Number.isFinite(videoPlayer.duration) && videoPlayer.duration > 0
             ? videoPlayer.duration.toFixed(2)
             : "";
-        const params = new URLSearchParams({ filename: file.name, lang, mode });
+        const params = new URLSearchParams({ upload_id: uploadId, lang, mode });
         if (duration) params.set("duration", duration);
 
         const resp = await fetch(`/api/transcribe?${params.toString()}`, {
           method: "POST",
-          headers: {
-            "Content-Type": file.type || "application/octet-stream",
-            "X-Filename": encodeURIComponent(file.name),
-          },
-          body: file,
         });
         const payload = await resp.json();
         if (!resp.ok) {
@@ -651,6 +1220,7 @@
   });
 
   resetBtn.addEventListener("click", () => {
+    releaseServerUpload();
     selectedFile = null;
     currentResult = null;
     originalSegments = [];
@@ -668,23 +1238,29 @@
       URL.revokeObjectURL(videoObjectUrl);
       videoObjectUrl = null;
     }
+    if (browserExportUrl) {
+      URL.revokeObjectURL(browserExportUrl);
+      browserExportUrl = null;
+    }
     videoPlayer.removeAttribute("src");
     videoPlayer.load();
     videoPlayer.classList.remove("has-video");
     playerEmpty.hidden = false;
+    stageLed.classList.remove("is-ready", "is-active");
     stageDuration.textContent = "00:00";
-    fileSummary.textContent = "Kies een video (.mp4, .webm, .mov, .m4v, .mkv)";
-    kpiFile.textContent = "Geen bestand";
-    kpiFileSub.textContent = "MP4, WebM, MOV (max. 200 MB)";
-    kpiSegments.textContent = "0 regels";
+    fileSummary.textContent = "Kies of sleep een video (.mp4, .webm, .mov, .m4v, .mkv · max. 2 GB)";
+    kpiFile.textContent = "GEEN TAPE";
+    kpiFileSub.textContent = "MP4, WebM, MOV, MKV (tot 2 GB)";
+    kpiSegments.textContent = "0 REGELS";
     kpiWords.textContent = "0 woorden";
-    kpiEdits.textContent = "Origineel";
+    kpiEdits.textContent = "ORIGINEEL";
     transcriptList.replaceChildren();
     segmentRows = [];
     transcriptEmpty.hidden = false;
     editorToolbar.hidden = true;
     transcriptNote.hidden = true;
-    transcriptMeta.textContent = "Klik op een tijdstempel om te springen, of pas tekst direct inline aan.";
+    transcriptMeta.textContent = "Klik op een tijdcode-toets om te springen, of bewerk regels direct inline.";
+    exportDownloadLink.hidden = true;
     setExportEnabled(false);
   });
 
@@ -694,6 +1270,18 @@
 
   downloadVttBtn.addEventListener("click", () => {
     if (currentResult) downloadFile(currentResult.vtt, "vtt", "text/vtt;charset=utf-8");
+  });
+
+  downloadAssBtn.addEventListener("click", () => {
+    if (workingSegments.length) {
+      const ass = buildAssFromSegments(
+        workingSegments,
+        exportStylePreset.value,
+        Number(exportFontSize.value || 22),
+        exportPosition.value
+      );
+      downloadFile(ass, "ass", "text/plain;charset=utf-8");
+    }
   });
 
   downloadTxtBtn.addEventListener("click", () => {

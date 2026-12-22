@@ -1,6 +1,6 @@
-# VideoScribe Studio v3 — Technische & Gebruikershandleiding
+# VideoScribe Studio v4 — Technische & Gebruikershandleiding
 
-Deze handleiding legt in twee delen uit hoe **VideoScribe Studio v3** (en het bijbehorende **Eddiecool App-Studio Agent Team**) technisch is opgebouwd én hoe je de app stap voor stap gebruikt.
+Deze handleiding legt uit hoe **VideoScribe Studio v4** (Skeuomorfische studio-interface, ondersteuning voor grote video's >100 MB tot 2 GB, en multi-formaat video-export met ondertitels) technisch is opgebouwd én hoe je de app stap voor stap gebruikt.
 
 ---
 
@@ -15,17 +15,18 @@ VideoScribe-Studio/
 ├── apps/videoscribe/
 │   ├── design.md                 # Technisch ontwerp
 │   ├── uitleg.md                 # Beknopte leeruitleg
-│   ├── server.py                 # Lokale Python HTTP-webserver
+│   ├── server.py                 # Lokale Python HTTP-webserver (gestreamde uploads tot 2 GB)
+│   ├── exporter.py               # FFmpeg 16 kHz audio-extractie & MP4/WebM/MKV/MOV video-export
 │   ├── transcriber.py            # Gemini Files API, demo-modus & SRT/VTT/TXT-formatters
 │   └── static/
-│       ├── index.html            # Semantische HTML5-structuur (Bento Grid)
-│       ├── styles.css            # Paper & E-Ink thema's + responsieve layout
-│       ├── app.js                # Client-side state, audio-extractie, editor & export
+│       ├── index.html            # Semantische HTML5-structuur + <dialog> Export Console
+│       ├── styles.css            # Skeuomorfische studio-thema's (Zilver & Studio Dark)
+│       ├── app.js                # Client-side state, gestreamde upload, editor & export
 │       └── whisper-worker.js     # Web Worker voor lokale Whisper AI (WebGPU/WASM)
 ├── tests/test_videoscribe.py     # Geautomatiseerde unittest-suite
 ├── MANUAL.md                     # Deze handleiding
 ├── README.md                     # Korte startgids
-├── requirements.txt              # Python-dependencies (google-genai, python-dotenv)
+├── requirements.txt              # Python-dependencies (google-genai, python-dotenv, imageio-ffmpeg)
 └── .env.example                  # Voorbeeld voor optionele GEMINI_API_KEY
 ```
 
@@ -138,8 +139,8 @@ Voor **Lokaal AI (Whisper)** heb je géén API-key nodig. Wil je ook de server-s
 
 ### 2.2 Video transcriberen in 5 stappen
 
-1. **Thema kiezen (optioneel):** Klik rechtsboven op **Paper** (licht), **Dark Ink** (donker) of **Auto** (volgt je systeeminstelling). Je keuze blijft bewaard.
-2. **Video laden:** Sleep een videobestand (`.mp4`, `.webm`, `.mov`, `.m4v` of `.mkv`, max. 200 MB) in het uploadvak of klik om een bestand te kiezen. De video verschijnt direct in de speler linksboven.
+1. **Thema kiezen (optioneel):** Klik rechtsboven op **Zilver** (geborsteld aluminium), **Studio Dark** (donkere anodized rack) of **Auto**. Je keuze blijft bewaard.
+2. **Video laden (ook >100 MB, tot 2 GB):** Sleep een videobestand (`.mp4`, `.webm`, `.mov`, `.m4v` of `.mkv`, max. 2 GB) in het uploadvak of klik om een bestand te kiezen. De video verschijnt direct in de broadcast-monitor linksboven. Bij bestanden boven de 45 MB gebruikt Whisper automatisch snelle FFmpeg audio-extractie op de lokale server zodat je browsergeheugen niet volloopt.
 3. **AI-motor kiezen:**
    - **Lokaal AI (Whisper)** *(aanrader, standaard)*: 100% gratis en privé op je eigen computer. De allereerste keer wordt het model (~75 MB) gedownload naar de cache van je browser; daarna start het direct lokaal.
    - **Gemini 4 Neon:** Uploadt de video naar jouw geconfigureerde Gemini API-omgeving. Handig voor zeer nauwkeurige Nederlandse transcripties of wanneer beeldcontext helpt.
@@ -158,12 +159,11 @@ Zodra de transcriptie klaar is:
 - **Woord overal vervangen & herstellen:** Klap **Vervang woord overal & herstel** open:
   - Vul bij *Fout woord* het te vervangen woord in en bij *Juist woord* de verbetering, en klik op **Vervang** (hoofdletterongevoelig over alle regels).
   - Klik op **Herstel origineel** als je alle handmatige bewerkingen ongedaan wilt maken.
-- **Exporteren (rechtsboven in de editor):**
-  - **`.srt`** — Download ondertitelbestand voor YouTube, Premiere, DaVinci Resolve of CapCut.
-  - **`.vtt`** — Download WebVTT-ondertitelbestand voor webspelers.
-  - **`.txt`** — Download platte tekst met `[MM:SS]` tijdstempels.
-  - **Kopieer** — Kopieert het bewerkte `[MM:SS]`-transcript naar je klembord.
-  - **YT-hoofdstukken** — Maakt maximaal 6 hoofdstukken beginnend bij `00:00` en kopieert ze naar je klembord, klaar om in een YouTube-beschrijving te plakken.
+- **Exporteren (rechtsboven in de Live Transcript-Console):**
+  - **Exporteer Video… (groene console-knop)** — Opent de **Mastering & Export Console** waarmee je de volledige video inclusief je (bewerkte) ondertitels exporteert in **MP4 (H.264 + AAC)**, **WebM (VP9 + Opus)**, **MKV (Matroska)** of **MOV (QuickTime)**, met keuze uit:
+    - **Ingebrand (vast in beeld):** keuze uit 3 stijlen (*Studio Klassiek*, *Bioscoop Balk*, *Amber Accent*), positie (*Onder* / *Boven*) en tekstgrootte (`18px` / `22px` / `28px`).
+    - **Ondertitelspoor (soft subs):** aan/uit te zetten in mediaspelers en razendsnel verliesvrij gekoppeld.
+  - **Losse bestanden:** `.srt`, `.vtt`, `.ass`, `.txt`, `.json` (in het exportvenster), **Kopieer** en **YT-hoofdstukken**.
 - **Opnieuw beginnen:** Klik op **Wis** naast *Inladen & AI-instellingen* om de huidige video en het transcript te verwijderen.
 
 ---
